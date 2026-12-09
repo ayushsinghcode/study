@@ -168,7 +168,7 @@ async function init() {
           </div>
           <div class="yt-overlay-bottom">
             <div id="ytSpeedMenu" class="yt-speed-menu hidden">
-              ${[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `
+              ${[0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5].map((r) => `
                 <button type="button" class="yt-speed-opt ${r === 1 ? 'active' : ''}" data-rate="${r}">${r}x${r === 1 ? ' (Normal)' : ''}</button>
               `).join('')}
             </div>
@@ -185,7 +185,7 @@ async function init() {
               </div>
               <div class="yt-controls-right">
                 <button id="ytPipBtn" type="button" class="yt-icon-btn" title="Picture-in-Picture">${ICONS.pip}</button>
-                <button id="ytSettingsBtn" type="button" class="yt-icon-btn" title="Playback speed">${ICONS.gear}<span class="yt-hd-tag">HD</span></button>
+                <button id="ytSettingsBtn" type="button" class="yt-icon-btn" title="Playback speed">${ICONS.gear}<span id="ytSpeedBadge" class="yt-hd-tag">HD</span></button>
                 <button id="ytFsBtn" type="button" class="yt-icon-btn" title="Fullscreen">${ICONS.fs}</button>
               </div>
             </div>
@@ -551,7 +551,13 @@ async function init() {
         opt.addEventListener('click', (e) => {
           e.stopPropagation();
           const rate = Number(opt.dataset.rate) || 1;
-          video.playbackRate = rate;
+          try {
+            video.playbackRate = rate;
+          } catch {
+            toast(`Speed ${rate}x is not supported by this browser.`, 'info');
+          }
+          const badge = document.getElementById('ytSpeedBadge');
+          if (badge) badge.textContent = rate === 1 ? 'HD' : `${rate}x`;
           speedMenu.querySelectorAll('[data-rate]').forEach((b) => b.classList.toggle('active', b === opt));
           speedMenu.classList.add('hidden');
           showOverlay(true);

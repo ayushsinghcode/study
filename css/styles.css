@@ -978,7 +978,9 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  min-width: 112px;
+  min-width: 118px;
+  max-height: 175px;
+  overflow-y: auto;
   z-index: 6;
   backdrop-filter: blur(10px);
 }
