@@ -134,6 +134,19 @@ async function init() {
       btn.textContent = isWatched ? '✓ Watched' : '○ Mark watched';
     }
 
+    const ICONS = {
+      play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+      pause: '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>',
+      prev: '<svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>',
+      next: '<svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>',
+      vol: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>',
+      mute: '<svg viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>',
+      playlist: '<svg viewBox="0 0 24 24"><path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3z"/></svg>',
+      pip: '<svg viewBox="0 0 24 24"><path d="M19 7h-8v6h8V7zm2-4H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14z"/></svg>',
+      gear: '<svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.31-.07.63-.07.94s.02.63.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>',
+      fs: '<svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>'
+    };
+
     const playerHtml = isHtml5Video ? `
       <div class="video-frame">
         <video id="lectureVideo" playsinline preload="metadata" src="${escapeHtml(resolvedVideoSrc)}"></video>
@@ -143,21 +156,31 @@ async function init() {
         <div id="ytOverlay" class="yt-overlay visible">
           <div class="yt-overlay-top">
             <span class="yt-overlay-title">${escapeHtml(lecture.title)}</span>
-            <div class="flex items-center gap-2">
-              <button id="ytSpeedBtn" type="button" class="yt-chip-btn">1x</button>
-              <button id="ytFsBtn" type="button" class="yt-chip-btn">⛶</button>
-            </div>
-          </div>
-          <div class="yt-center-controls">
-            <button id="ytPrevOverlay" type="button" class="yt-ctrl-btn" ${prevLecture ? '' : 'disabled'}>⏮</button>
-            <button id="ytPlayBtn" type="button" class="yt-ctrl-btn play-main">▶</button>
-            <button id="ytNextOverlay" type="button" class="yt-ctrl-btn" ${nextLecture ? '' : 'disabled'}>⏭</button>
+            <button id="ytPlaylistBtn" type="button" class="yt-icon-btn" title="Module playlist">${ICONS.playlist}</button>
           </div>
           <div class="yt-overlay-bottom">
-            <div class="yt-time-row">
-              <span id="ytTimeText">0:00 / 0:00</span>
+            <div id="ytSpeedMenu" class="yt-speed-menu hidden">
+              ${[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => `
+                <button type="button" class="yt-speed-opt ${r === 1 ? 'active' : ''}" data-rate="${r}">${r}x${r === 1 ? ' (Normal)' : ''}</button>
+              `).join('')}
             </div>
-            <input id="ytScrubber" type="range" class="yt-scrubber" min="0" max="100" step="0.1" value="0" />
+            <div class="yt-scrubber-wrap">
+              <input id="ytScrubber" type="range" class="yt-scrubber" min="0" max="100" step="0.1" value="0" />
+            </div>
+            <div class="yt-controls-row">
+              <div class="yt-controls-left">
+                <button id="ytPlayBtn" type="button" class="yt-icon-btn" aria-label="Play or pause">${ICONS.play}</button>
+                <button id="ytPrevOverlay" type="button" class="yt-icon-btn" ${prevLecture ? '' : 'disabled'} aria-label="Previous">${ICONS.prev}</button>
+                <button id="ytNextOverlay" type="button" class="yt-icon-btn" ${nextLecture ? '' : 'disabled'} aria-label="Next">${ICONS.next}</button>
+                <button id="ytMuteBtn" type="button" class="yt-icon-btn" aria-label="Mute or unmute">${ICONS.vol}</button>
+                <span id="ytTimeText" class="yt-time-text">0:00 / 0:00</span>
+              </div>
+              <div class="yt-controls-right">
+                <button id="ytPipBtn" type="button" class="yt-icon-btn" title="Picture-in-Picture">${ICONS.pip}</button>
+                <button id="ytSettingsBtn" type="button" class="yt-icon-btn" title="Playback speed">${ICONS.gear}<span class="yt-hd-tag">HD</span></button>
+                <button id="ytFsBtn" type="button" class="yt-icon-btn" title="Fullscreen">${ICONS.fs}</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -314,14 +337,13 @@ async function init() {
       const overlay = document.getElementById('ytOverlay');
       const tapSurface = document.getElementById('ytTapSurface');
       const playBtn = document.getElementById('ytPlayBtn');
+      const muteBtn = document.getElementById('ytMuteBtn');
       const scrubber = document.getElementById('ytScrubber');
       const timeText = document.getElementById('ytTimeText');
-      const speedBtn = document.getElementById('ytSpeedBtn');
+      const speedMenu = document.getElementById('ytSpeedMenu');
       const leftToast = document.getElementById('seekLeftToast');
       const rightToast = document.getElementById('seekRightToast');
 
-      const speeds = [1, 1.25, 1.5, 2, 0.75];
-      let speedIdx = 0;
       let hideTimer = null;
       let lastTapTime = 0;
 
@@ -330,6 +352,7 @@ async function init() {
         clearTimeout(hideTimer);
         if (autoHide && !video.paused) {
           hideTimer = setTimeout(() => {
+            speedMenu.classList.add('hidden');
             overlay.classList.remove('visible');
           }, 2600);
         }
@@ -339,6 +362,7 @@ async function init() {
         if (overlay.classList.contains('visible')) {
           if (!video.paused) {
             clearTimeout(hideTimer);
+            speedMenu.classList.add('hidden');
             overlay.classList.remove('visible');
           }
         } else {
@@ -359,15 +383,29 @@ async function init() {
         }
       }
 
+      function updateScrubberVisuals() {
+        const dur = video.duration || 0;
+        const cur = video.currentTime || 0;
+        const pct = dur > 0 ? (cur / dur) * 100 : 0;
+        let bufPct = 0;
+        if (dur > 0 && video.buffered.length > 0) {
+          bufPct = (video.buffered.end(video.buffered.length - 1) / dur) * 100;
+        }
+        scrubber.value = pct;
+        scrubber.style.setProperty('--yt-pct', `${pct}%`);
+        scrubber.style.setProperty('--yt-buf', `${Math.max(pct, bufPct)}%`);
+        timeText.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+      }
+
       // Single tap anywhere on screen toggles controls; double tap left/right seeks -10s/+10s
       let singleTapTimer = null;
       function handleVideoScreenTap(e) {
-        if (e.target.closest('button, input, a')) return;
+        if (e.target.closest('button, input, a, .yt-speed-menu')) return;
         const now = Date.now();
         const rect = video.getBoundingClientRect();
         const relX = (e.clientX - rect.left) / rect.width;
 
-        if (now - lastTapTime < 280) {
+        if (now - lastTapTime < 260) {
           clearTimeout(singleTapTimer);
           lastTapTime = 0;
           if (relX < 0.45) {
@@ -377,12 +415,13 @@ async function init() {
             video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10);
             flashSeek(rightToast);
           }
+          updateScrubberVisuals();
           return;
         }
         lastTapTime = now;
         singleTapTimer = setTimeout(() => {
           toggleOverlay();
-        }, 230);
+        }, 220);
       }
 
       tapSurface.addEventListener('click', handleVideoScreenTap);
@@ -392,6 +431,12 @@ async function init() {
         e.stopPropagation();
         togglePlay();
       });
+      muteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        video.muted = !video.muted;
+        muteBtn.innerHTML = video.muted ? ICONS.mute : ICONS.vol;
+        showOverlay(true);
+      });
       document.getElementById('ytPrevOverlay')?.addEventListener('click', (e) => {
         e.stopPropagation();
         if (prevLecture) window.location.href = `lecture.html?id=${encodeURIComponent(prevLecture.id)}`;
@@ -400,43 +445,63 @@ async function init() {
         e.stopPropagation();
         if (nextLecture) window.location.href = `lecture.html?id=${encodeURIComponent(nextLecture.id)}`;
       });
+      document.getElementById('ytPlaylistBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelector('[data-watch-tab="playlist"]')?.click();
+        document.getElementById('watchPlaylistPanel')?.scrollIntoView({ behavior: 'smooth' });
+      });
+      document.getElementById('ytPipBtn')?.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        try {
+          if (document.pictureInPictureElement) {
+            await document.exitPictureInPicture();
+          } else if (video.requestPictureInPicture) {
+            await video.requestPictureInPicture();
+          } else {
+            toast('Picture-in-Picture is not supported in this browser.', 'info');
+          }
+        } catch {
+          toast('Could not start Picture-in-Picture.', 'info');
+        }
+      });
+      document.getElementById('ytSettingsBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        speedMenu.classList.toggle('hidden');
+        showOverlay(true);
+      });
+      speedMenu.querySelectorAll('[data-rate]').forEach((opt) => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const rate = Number(opt.dataset.rate) || 1;
+          video.playbackRate = rate;
+          speedMenu.querySelectorAll('[data-rate]').forEach((b) => b.classList.toggle('active', b === opt));
+          speedMenu.classList.add('hidden');
+          showOverlay(true);
+        });
+      });
       document.getElementById('ytFsBtn')?.addEventListener('click', (e) => {
         e.stopPropagation();
         toggleFullscreen();
       });
-      speedBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        speedIdx = (speedIdx + 1) % speeds.length;
-        video.playbackRate = speeds[speedIdx];
-        speedBtn.textContent = `${speeds[speedIdx]}x`;
-        showOverlay(true);
-      });
 
       video.addEventListener('play', () => {
-        playBtn.textContent = '⏸';
+        playBtn.innerHTML = ICONS.pause;
         showOverlay(true);
       });
       video.addEventListener('pause', () => {
-        playBtn.textContent = '▶';
+        playBtn.innerHTML = ICONS.play;
         showOverlay(false);
       });
-      video.addEventListener('timeupdate', () => {
-        const dur = video.duration || 0;
-        const cur = video.currentTime || 0;
-        if (dur > 0) {
-          scrubber.value = (cur / dur) * 100;
-        }
-        timeText.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
-      });
-      video.addEventListener('loadedmetadata', () => {
-        timeText.textContent = `0:00 / ${formatTime(video.duration)}`;
-      });
+      video.addEventListener('timeupdate', updateScrubberVisuals);
+      video.addEventListener('progress', updateScrubberVisuals);
+      video.addEventListener('loadedmetadata', updateScrubberVisuals);
 
       scrubber.addEventListener('input', (e) => {
         e.stopPropagation();
         const dur = video.duration || 0;
         if (dur > 0) {
           video.currentTime = (Number(scrubber.value) / 100) * dur;
+          updateScrubberVisuals();
         }
         showOverlay(true);
       });

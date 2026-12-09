@@ -1,6 +1,5 @@
 import { toast } from './ui.js';
 
-let deferredPrompt = null;
 let initialized = false;
 const installListeners = new Set();
 
@@ -18,26 +17,27 @@ export function getApkUrl() {
 export function initPwa() {
   if (initialized) return;
   initialized = true;
+
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
-    deferredPrompt = e;
+    window.__studyhubDeferredPrompt = e;
     installListeners.forEach((cb) => cb(true));
   });
 
   window.addEventListener('appinstalled', () => {
-    deferredPrompt = null;
+    window.__studyhubDeferredPrompt = null;
     installListeners.forEach((cb) => cb(false));
-    toast('StudyHub installed on your device!', 'success');
+    toast('StudyHub installed on your phone!', 'success');
   });
 }
 
 export function onInstallAvailabilityChange(cb) {
   installListeners.add(cb);
-  cb(Boolean(deferredPrompt));
+  cb(Boolean(window.__studyhubDeferredPrompt));
 }
 
 function showManualInstallModal() {
@@ -50,24 +50,30 @@ function showManualInstallModal() {
   modal.innerHTML = `
     <div class="card modal-card">
       <div class="flex items-center justify-between mb-3">
-        <h3 style="margin: 0; font-size: 1.1rem;">Install StudyHub on Your Phone</h3>
+        <div class="flex items-center gap-2">
+          <img src="image.png" alt="StudyHub" class="brand-mark" />
+          <h3 style="margin: 0; font-size: 1.08rem;">Install StudyHub App</h3>
+        </div>
         <button id="closePwaModal" type="button" class="btn btn-ghost btn-icon" aria-label="Close">✕</button>
       </div>
       <p class="text-sm text-muted" style="margin-top: 0;">
-        Install StudyHub as a standalone app on your phone — it opens full-screen and connects live to your classes over the internet.
+        Install StudyHub to your phone's home screen with the app icon — it opens full-screen and connects live to this website.
       </p>
       <div class="flex flex-col gap-3 text-sm">
-        <div class="card" style="padding: 0.8rem;">
-          <strong>Android (Chrome / Edge):</strong>
-          <div class="text-muted mt-1">1. Open this site via your live HTTPS link (e.g. Vercel).<br/>2. Tap the browser menu <strong>⋮</strong> → <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</div>
+        <div class="card" style="padding: 0.85rem;">
+          <strong>Android (Chrome / Samsung Internet / Edge):</strong>
+          <div class="text-muted mt-1">
+            1. If you opened this inside WhatsApp/Telegram, tap <strong>⋮ → Open in Chrome</strong>.<br/>
+            2. Tap browser menu <strong>⋮</strong> (or <strong>☰</strong>) → <strong>Install app</strong> / <strong>Add to Home screen</strong>.
+          </div>
         </div>
-        <div class="card" style="padding: 0.8rem;">
+        <div class="card" style="padding: 0.85rem;">
           <strong>iPhone / iPad (Safari):</strong>
-          <div class="text-muted mt-1">1. Tap the <strong>Share</strong> icon.<br/>2. Scroll down and tap <strong>Add to Home Screen</strong>.</div>
+          <div class="text-muted mt-1">1. Tap the <strong>Share</strong> icon.<br/>2. Tap <strong>Add to Home Screen</strong>.</div>
         </div>
       </div>
-      <div class="mt-4 flex justify-between items-center gap-2">
-        <span class="text-xs text-subtle">Works offline for shell + live Supabase sync.</span>
+      <div class="mt-4 flex justify-between items-center gap-2 flex-wrap">
+        <button id="copySiteLinkBtn" type="button" class="btn btn-outline btn-sm">Copy Site Link</button>
         <button id="okPwaModal" type="button" class="btn btn-primary btn-sm">Got it</button>
       </div>
     </div>
@@ -77,6 +83,14 @@ function showManualInstallModal() {
   const close = () => modal.remove();
   modal.querySelector('#closePwaModal')?.addEventListener('click', close);
   modal.querySelector('#okPwaModal')?.addEventListener('click', close);
+  modal.querySelector('#copySiteLinkBtn')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.origin);
+      toast('Link copied! Paste in Chrome to install.', 'success');
+    } catch {
+      toast(window.location.origin, 'info');
+    }
+  });
   modal.addEventListener('click', (e) => {
     if (e.target === modal) close();
   });
@@ -96,11 +110,12 @@ export async function triggerAppInstall() {
     return;
   }
 
-  if (deferredPrompt) {
-    deferredPrompt.prompt();
-    const choice = await deferredPrompt.userChoice;
+  const promptEvent = window.__studyhubDeferredPrompt;
+  if (promptEvent) {
+    promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
     if (choice?.outcome === 'accepted') {
-      deferredPrompt = null;
+      window.__studyhubDeferredPrompt = null;
       installListeners.forEach((cb) => cb(false));
     }
     return;

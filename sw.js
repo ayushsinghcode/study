@@ -1,18 +1,18 @@
 // Lightweight Service Worker enabling Android WebAPK / PWA installation
 // while keeping all Supabase auth/database requests live over the network.
-const CACHE_NAME = 'studyhub-shell-v7';
+const CACHE_NAME = 'studyhub-shell-v9';
 const SHELL_ASSETS = [
-  '/',
-  '/index.html',
-  '/dashboard.html',
-  '/subject.html',
-  '/lecture.html',
-  '/announcements.html',
-  '/admin.html',
-  '/css/styles.css',
-  '/css/mobile.css',
-  '/image.png',
-  '/manifest.webmanifest'
+  './',
+  './index.html',
+  './dashboard.html',
+  './subject.html',
+  './lecture.html',
+  './announcements.html',
+  './admin.html',
+  './css/styles.css',
+  './css/mobile.css',
+  './image.png',
+  './manifest.webmanifest'
 ];
 
 self.addEventListener('install', (event) => {

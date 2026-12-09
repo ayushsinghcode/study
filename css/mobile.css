@@ -84,21 +84,21 @@
 
   /* Touch-sized custom player controls on phone */
   .yt-overlay {
-    padding: 0.5rem 0.65rem;
+    padding: 0.45rem 0.55rem 0.35rem;
   }
 
-  .yt-ctrl-btn {
-    width: 40px;
-    height: 40px;
+  .yt-icon-btn {
+    width: 34px;
+    height: 34px;
   }
 
-  .yt-ctrl-btn.play-main {
-    width: 54px;
-    height: 54px;
+  .yt-icon-btn svg {
+    width: 19px;
+    height: 19px;
   }
 
-  .yt-scrubber {
-    height: 8px;
+  .yt-time-text {
+    font-size: 0.72rem;
   }
 
   .banner {
