@@ -45,7 +45,7 @@
     width: 100%;
   }
 
-  /* Watch Page: full-width edge-to-edge player + clean body padding */
+  /* Watch Page: taller video area on phones so controls fit without clipping */
   body.page-lecture .main-content {
     padding: 0 0 2rem;
   }
@@ -63,7 +63,9 @@
 
   body.page-lecture .video-frame {
     width: 100%;
-    aspect-ratio: 16 / 9;
+    min-height: 270px;
+    aspect-ratio: 16 / 11;
+    max-height: 76vh;
   }
 
   .watch-body {
@@ -82,23 +84,33 @@
     padding: 0.65rem 0 0.2rem;
   }
 
-  /* Touch-sized custom player controls on phone */
+  /* Compact YouTube-style bottom controls guaranteed to fit 360px phones */
   .yt-overlay {
-    padding: 0.45rem 0.55rem 0.35rem;
+    padding: 0.5rem 0.55rem 0.4rem;
+  }
+
+  .yt-overlay-title {
+    font-size: 0.82rem;
+  }
+
+  .yt-controls-left,
+  .yt-controls-right {
+    gap: 0.05rem;
   }
 
   .yt-icon-btn {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
   }
 
   .yt-icon-btn svg {
-    width: 19px;
-    height: 19px;
+    width: 18px;
+    height: 18px;
   }
 
   .yt-time-text {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+    margin-left: 0.18rem;
   }
 
   .banner {
@@ -130,5 +142,26 @@
 
   .modal-card {
     padding: 1rem;
+  }
+}
+
+/* Landscape phone viewport: fit entire video + controls inside screen height */
+@media (max-height: 520px) and (orientation: landscape) {
+  body.page-lecture .topbar {
+    height: 44px;
+    padding: 0 0.75rem;
+  }
+  body.page-lecture .main-content {
+    padding: 0 0 1.5rem;
+  }
+  body.page-lecture .player-shell {
+    border-radius: 0;
+    border: none;
+  }
+  body.page-lecture .video-frame {
+    min-height: 220px;
+    height: calc(100vh - 44px);
+    max-height: calc(100vh - 44px);
+    aspect-ratio: auto;
   }
 }

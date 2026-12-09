@@ -631,6 +631,11 @@ button, input, select, textarea {
   background: var(--surface-muted);
 }
 
+.captcha-box .input {
+  min-width: 0;
+  flex: 1;
+}
+
 .captcha-question {
   font-weight: 700;
   font-size: 0.96rem;

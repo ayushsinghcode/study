@@ -1,17 +1,34 @@
-import { supabase, isConfigured } from '../supabase-client.js';
-import { getSessionAndProfile, signOut } from '../auth.js';
-import { initTheme, toggleTheme, bindPasswordEyeToggles } from '../ui.js';
-import { initPwa, triggerAppInstall, isStandaloneApp, getApkUrl } from '../pwa.js';
-
 const RATE_LIMIT_KEY = 'studyhub_login_failures';
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 60 * 60 * 1000; // 1 hour
 
-const theme = initTheme();
-const icon = document.querySelector('#authThemeBtn [data-theme-icon]');
-if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
-document.getElementById('authThemeBtn')?.addEventListener('click', toggleTheme);
-bindPasswordEyeToggles(document);
+// --- Instant UI setup (never waits on external CDN) ---
+const THEME_KEY = 'studyhub_theme';
+function applyTheme(next) {
+  document.documentElement.setAttribute('data-theme', next);
+  const icon = document.querySelector('#authThemeBtn [data-theme-icon]');
+  if (icon) icon.textContent = next === 'dark' ? '☀️' : '🌙';
+}
+const savedTheme = localStorage.getItem(THEME_KEY);
+const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
+
+document.getElementById('authThemeBtn')?.addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = cur === 'dark' ? 'light' : 'dark';
+  localStorage.setItem(THEME_KEY, next);
+  applyTheme(next);
+});
+
+document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const input = document.getElementById(btn.dataset.togglePassword);
+    if (!input) return;
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    btn.textContent = showing ? '👁' : '🙈';
+  });
+});
 
 const brandNameEl = document.getElementById('brandName');
 if (brandNameEl && window.STUDYHUB_CONFIG?.APP_NAME) {
@@ -67,6 +84,34 @@ document.getElementById('signupCaptchaRefresh')?.addEventListener('click', () =>
   signupExpected = createMathChallenge(signupCaptchaQ, signupCaptchaInput);
 });
 
+// Tab switching
+const tabBtns = document.querySelectorAll('[data-auth-tab]');
+const signinForm = document.getElementById('signinForm');
+const signupForm = document.getElementById('signupForm');
+
+tabBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    clearAlerts();
+    const tab = btn.dataset.authTab;
+    tabBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    signinForm.classList.toggle('hidden', tab !== 'signin');
+    signupForm.classList.toggle('hidden', tab !== 'signup');
+  });
+});
+
+// --- Lazy-loaded Backend Modules (Supabase + Auth + PWA) ---
+let backendPromise = null;
+function getBackend() {
+  if (!backendPromise) {
+    backendPromise = Promise.all([
+      import('../supabase-client.js'),
+      import('../auth.js'),
+      import('../pwa.js')
+    ]).then(([supaMod, authMod, pwaMod]) => ({ ...supaMod, ...authMod, ...pwaMod }));
+  }
+  return backendPromise;
+}
+
 // --- Rate Limit (Server IP RPC + Local Browser Fallback: 5 failures / 1 hour) ---
 function getLocalFailures() {
   try {
@@ -96,7 +141,7 @@ function formatRetryMinutes(seconds) {
   return `${mins} minute${mins === 1 ? '' : 's'}`;
 }
 
-async function checkRateLimit() {
+async function checkRateLimit(supabase) {
   const local = getLocalFailures();
   if (local.length >= MAX_ATTEMPTS) {
     const retrySecs = Math.ceil((local[0] + WINDOW_MS - Date.now()) / 1000);
@@ -109,12 +154,12 @@ async function checkRateLimit() {
       return data;
     }
   } catch {
-    // RPC optional if SQL Section 12 hasn't been run yet; local fallback still applies
+    // RPC optional if SQL Section 12 hasn't been run yet
   }
   return { allowed: true, attempts: local.length, retry_after_seconds: 0 };
 }
 
-async function recordFailure(email) {
+async function recordFailure(supabase, email) {
   const local = addLocalFailure();
   try {
     const { data, error } = await supabase.rpc('record_login_failure', { p_email: email });
@@ -134,7 +179,7 @@ async function recordFailure(email) {
   };
 }
 
-async function clearFailures() {
+async function clearFailures(supabase) {
   clearLocalFailures();
   try {
     await supabase.rpc('clear_login_failures');
@@ -143,49 +188,17 @@ async function clearFailures() {
   }
 }
 
-// Tab switching
-const tabBtns = document.querySelectorAll('[data-auth-tab]');
-const signinForm = document.getElementById('signinForm');
-const signupForm = document.getElementById('signupForm');
-
-tabBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    clearAlerts();
-    const tab = btn.dataset.authTab;
-    tabBtns.forEach((b) => b.classList.toggle('active', b === btn));
-    signinForm.classList.toggle('hidden', tab !== 'signin');
-    signupForm.classList.toggle('hidden', tab !== 'signup');
-  });
-});
-
-async function checkInitialState() {
-  if (!isConfigured()) {
-    configWarning.classList.remove('hidden');
-    return;
-  }
-
-  try {
-    const { session, profile } = await getSessionAndProfile();
-    if (session && (!profile || profile.role === 'pending')) {
-      authForms.classList.add('hidden');
-      pendingBox.classList.remove('hidden');
-    }
-  } catch (err) {
-    showError(err.message);
-  }
-}
-
 document.getElementById('refreshStatusBtn')?.addEventListener('click', () => {
   window.location.reload();
 });
-document.getElementById('pendingSignOutBtn')?.addEventListener('click', signOut);
+document.getElementById('pendingSignOutBtn')?.addEventListener('click', async () => {
+  const { signOut } = await getBackend();
+  await signOut();
+});
 
 signinForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
   clearAlerts();
-  if (!isConfigured() || !supabase) {
-    return showError('Configure js/config.js before signing in.');
-  }
 
   const userAns = Number(signinCaptchaInput.value);
   if (Number.isNaN(userAns) || userAns !== signinExpected) {
@@ -198,7 +211,12 @@ signinForm?.addEventListener('submit', async (e) => {
   btn.textContent = 'Signing in...';
 
   try {
-    const limit = await checkRateLimit();
+    const { supabase, isConfigured, getSessionAndProfile } = await getBackend();
+    if (!isConfigured() || !supabase) {
+      throw new Error('Configure js/config.js before signing in.');
+    }
+
+    const limit = await checkRateLimit(supabase);
     if (!limit.allowed) {
       signinExpected = createMathChallenge(signinCaptchaQ, signinCaptchaInput);
       throw new Error(`Too many wrong password attempts from your IP. Try again in ${formatRetryMinutes(limit.retry_after_seconds)}.`);
@@ -208,7 +226,7 @@ signinForm?.addEventListener('submit', async (e) => {
     const password = document.getElementById('signinPassword').value;
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      const updatedLimit = await recordFailure(email);
+      const updatedLimit = await recordFailure(supabase, email);
       signinExpected = createMathChallenge(signinCaptchaQ, signinCaptchaInput);
       if (!updatedLimit.allowed) {
         throw new Error(`Too many wrong password attempts (5/5). Locked for ${formatRetryMinutes(updatedLimit.retry_after_seconds)}.`);
@@ -217,7 +235,7 @@ signinForm?.addEventListener('submit', async (e) => {
       throw new Error(`${error.message} (${left} attempt${left === 1 ? '' : 's'} left before 1-hour lockout)`);
     }
 
-    await clearFailures();
+    await clearFailures(supabase);
 
     const { profile } = await getSessionAndProfile();
     if (!profile || profile.role === 'pending') {
@@ -238,9 +256,6 @@ signinForm?.addEventListener('submit', async (e) => {
 signupForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
   clearAlerts();
-  if (!isConfigured() || !supabase) {
-    return showError('Configure js/config.js before signing up.');
-  }
 
   const userAns = Number(signupCaptchaInput.value);
   if (Number.isNaN(userAns) || userAns !== signupExpected) {
@@ -253,6 +268,11 @@ signupForm?.addEventListener('submit', async (e) => {
   btn.textContent = 'Submitting...';
 
   try {
+    const { supabase, isConfigured } = await getBackend();
+    if (!isConfigured() || !supabase) {
+      throw new Error('Configure js/config.js before signing up.');
+    }
+
     const name = document.getElementById('signupName').value.trim();
     const email = document.getElementById('signupEmail').value.trim();
     const password = document.getElementById('signupPassword').value;
@@ -281,13 +301,29 @@ signupForm?.addEventListener('submit', async (e) => {
   }
 });
 
-initPwa();
-const loginInstallRow = document.getElementById('loginInstallRow');
-const loginInstallBtn = document.getElementById('loginInstallBtn');
-if (loginInstallRow && loginInstallBtn && !isStandaloneApp()) {
-  loginInstallRow.classList.remove('hidden');
-  if (getApkUrl()) loginInstallBtn.textContent = '📲 Download Android APK';
-  loginInstallBtn.addEventListener('click', triggerAppInstall);
-}
+// Initialize backend & PWA install button in background
+getBackend().then(async ({ isConfigured, getSessionAndProfile, initPwa, triggerAppInstall, isStandaloneApp, getApkUrl }) => {
+  initPwa();
+  const loginInstallRow = document.getElementById('loginInstallRow');
+  const loginInstallBtn = document.getElementById('loginInstallBtn');
+  if (loginInstallRow && loginInstallBtn && !isStandaloneApp()) {
+    loginInstallRow.classList.remove('hidden');
+    if (getApkUrl()) loginInstallBtn.textContent = '📲 Download Android APK';
+    loginInstallBtn.addEventListener('click', triggerAppInstall);
+  }
 
-checkInitialState();
+  if (!isConfigured()) {
+    configWarning.classList.remove('hidden');
+    return;
+  }
+
+  try {
+    const { session, profile } = await getSessionAndProfile();
+    if (session && (!profile || profile.role === 'pending')) {
+      authForms.classList.add('hidden');
+      pendingBox.classList.remove('hidden');
+    }
+  } catch (err) {
+    showError(err.message);
+  }
+}).catch(() => {});
