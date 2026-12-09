@@ -359,11 +359,12 @@ async function init() {
         }
       }
 
-      // Single tap toggles controls; double tap left/right seeks -10s/+10s
+      // Single tap anywhere on screen toggles controls; double tap left/right seeks -10s/+10s
       let singleTapTimer = null;
-      function handleSurfaceTap(e) {
+      function handleVideoScreenTap(e) {
+        if (e.target.closest('button, input, a')) return;
         const now = Date.now();
-        const rect = tapSurface.getBoundingClientRect();
+        const rect = video.getBoundingClientRect();
         const relX = (e.clientX - rect.left) / rect.width;
 
         if (now - lastTapTime < 280) {
@@ -384,10 +385,8 @@ async function init() {
         }, 230);
       }
 
-      tapSurface.addEventListener('click', handleSurfaceTap);
-      overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) toggleOverlay();
-      });
+      tapSurface.addEventListener('click', handleVideoScreenTap);
+      overlay.addEventListener('click', handleVideoScreenTap);
 
       playBtn.addEventListener('click', (e) => {
         e.stopPropagation();

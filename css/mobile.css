@@ -1,6 +1,5 @@
 /* ==========================================================================
-   StudyHub — Dedicated Mobile Stylesheet (< 768px)
-   Fixes horizontal overflow/zoom-out on narrow screens & polishes phone UX.
+   StudyHub — Dedicated Mobile Phone Styles (< 768px)
    ========================================================================== */
 
 @media (max-width: 767px) {
@@ -23,7 +22,6 @@
     max-width: 100%;
   }
 
-  /* Clean mobile topbar */
   .topbar {
     height: 54px;
     padding: 0 0.75rem;
@@ -35,20 +33,19 @@
     flex-shrink: 0;
   }
 
-  /* Prevent iOS/Android auto-zoom on input focus */
   .input,
   .select,
   .textarea {
     font-size: 16px;
-    min-height: 42px;
+    min-height: 44px;
   }
 
   .main-content {
-    padding: 0.9rem 0.85rem calc(var(--bottom-nav-h) + 1.25rem);
+    padding: 0.9rem 0.85rem calc(var(--bottom-nav-h) + 1.8rem);
     width: 100%;
   }
 
-  /* Lecture watch page: true full-width video without negative-margin overflow */
+  /* Watch Page: full-width edge-to-edge player + clean body padding */
   body.page-lecture .main-content {
     padding: 0 0 2rem;
   }
@@ -82,41 +79,44 @@
   .yt-actions-strip {
     width: 100%;
     max-width: 100%;
-    padding: 0.65rem 0 0.25rem;
+    padding: 0.65rem 0 0.2rem;
   }
 
-  .mobile-watch-tabs {
-    margin: 0.75rem 0;
+  /* Touch-sized custom player controls on phone */
+  .yt-overlay {
+    padding: 0.5rem 0.65rem;
   }
 
-  .mobile-watch-tab {
-    padding: 0.55rem 0.35rem;
-    min-height: 38px;
+  .yt-ctrl-btn {
+    width: 40px;
+    height: 40px;
   }
 
-  .mobile-watch-tab.active {
-    background: var(--primary);
-    color: #fff;
+  .yt-ctrl-btn.play-main {
+    width: 54px;
+    height: 54px;
   }
 
-  /* Stack banners & cards cleanly on small screens */
+  .yt-scrubber {
+    height: 8px;
+  }
+
   .banner {
     flex-direction: column;
     align-items: stretch;
     gap: 0.75rem;
-    padding: 0.85rem;
+    padding: 0.9rem;
   }
 
   .card {
-    padding: 0.95rem;
+    padding: 1rem;
     border-radius: var(--radius);
   }
 
   .stats-row {
-    gap: 0.55rem;
+    gap: 0.6rem;
   }
 
-  /* Prevent admin action button rows from overflowing */
   .admin-row-item {
     flex-direction: column;
     align-items: flex-start !important;
@@ -130,9 +130,5 @@
 
   .modal-card {
     padding: 1rem;
-  }
-
-  .bottom-nav {
-    height: 60px;
   }
 }
