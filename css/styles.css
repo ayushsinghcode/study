@@ -677,8 +677,12 @@ button, input, select, textarea {
 /* Lecture Player Layout (YouTube-style mobile & desktop) */
 .lecture-layout {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+}
+
+.lecture-layout > * {
+  min-width: 0;
 }
 
 @media (min-width: 1024px) {
@@ -688,17 +692,21 @@ button, input, select, textarea {
     gap: 1.25rem;
   }
   .lecture-layout.theater-mode {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .player-shell {
-  position: sticky;
-  top: var(--header-h);
-  z-index: 25;
-  margin: -1.15rem -1rem 0;
+  width: 100%;
   background: #000;
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.watch-body {
+  min-width: 0;
 }
 
 .video-frame {
@@ -1001,13 +1009,6 @@ button, input, select, textarea {
 @media (min-width: 768px) {
   .desktop-only { display: inline-flex; }
   .mobile-only { display: none !important; }
-  .player-shell {
-    position: static;
-    margin: 0;
-    border-radius: var(--radius);
-    overflow: hidden;
-    border: 1px solid var(--border);
-  }
   .yt-meta-section {
     padding-top: 1rem;
   }

@@ -148,6 +148,7 @@ export function renderShell({
 }) {
   const theme = initTheme();
   initPwa();
+  document.body.classList.toggle('page-lecture', activeNav === 'lecture');
   const appName = window.STUDYHUB_CONFIG?.APP_NAME || 'StudyHub';
   const isAdmin = profile?.role === 'admin';
   const badgeHtml = unreadCount > 0 ? `<span class="unread-dot">${unreadCount > 9 ? '9+' : unreadCount}</span>` : '';

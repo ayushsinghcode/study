@@ -184,69 +184,71 @@ async function init() {
 
       <div id="lectureLayout" class="lecture-layout">
         <div>
-          <!-- Sticky Edge-to-Edge Mobile Video Player -->
+          <!-- Full-Width Mobile Video Player -->
           <div id="playerShell" class="player-shell">
             ${playerHtml}
           </div>
 
-          <!-- Title & Scrollable YouTube Action Pills -->
-          <div class="yt-meta-section">
-            <div style="min-width: 0;">
-              <h1 style="margin: 0; font-size: 1.2rem; line-height: 1.3;">${escapeHtml(lecture.title)}</h1>
-              <div class="text-xs text-subtle mt-1">
-                <a href="subject.html?id=${encodeURIComponent(currentSubject.id)}">${escapeHtml(currentSubject.title)}</a>
-                · ${escapeHtml(currentModule.title)}
-              </div>
-            </div>
-
-            <div class="yt-actions-strip">
-              <button id="toggleWatchBtn" type="button" class="yt-pill"></button>
-              <button id="pillFullscreen" type="button" class="yt-pill">⛶ Fullscreen</button>
-              <button id="theaterBtn" type="button" class="yt-pill desktop-only">◫ Theater</button>
-              ${lecture.notes_url ? `<button id="pillDownloadNotes" type="button" class="yt-pill yt-pill-primary">⬇ Notes PDF</button>` : ''}
-              ${prevLecture ? `<a href="lecture.html?id=${encodeURIComponent(prevLecture.id)}" class="yt-pill">⏮ Prev</a>` : ''}
-              ${nextLecture ? `<a href="lecture.html?id=${encodeURIComponent(nextLecture.id)}" class="yt-pill">Next ⏭</a>` : ''}
-              ${!isHtml5Video ? `<a href="${escapeHtml(externalOpenUrl)}" target="_blank" rel="noopener noreferrer" class="yt-pill">↗ Open Video</a>` : ''}
-            </div>
-          </div>
-
-          <!-- Mobile Tabbed Watch Sheet (Up Next / Notes / Details) -->
-          <div class="mobile-watch-tabs" role="tablist">
-            <button type="button" class="mobile-watch-tab active" data-watch-tab="playlist">Up Next (${moduleLectures.length})</button>
-            <button type="button" class="mobile-watch-tab" data-watch-tab="notes">Notes</button>
-            <button type="button" class="mobile-watch-tab" data-watch-tab="details">Details</button>
-          </div>
-
-          <div id="watchNotesPanel" class="card mt-3 watch-panel-hidden-mobile">
-            <div class="flex items-center justify-between flex-wrap gap-3">
-              <div>
-                <h2 style="margin: 0; font-size: 1rem;">Lecture Notes</h2>
-                <p class="text-xs text-subtle mt-1" style="margin-bottom: 0;">
-                  ${lecture.notes_url ? 'PDF / reference material attached to this lecture.' : 'No notes attached to this lecture.'}
-                </p>
-              </div>
-              ${lecture.notes_url ? `
-                <div class="flex gap-2">
-                  <button id="viewNotesBtn" type="button" class="btn btn-outline btn-sm">View Notes</button>
-                  <button id="downloadNotesBtn" type="button" class="btn btn-primary btn-sm">Download</button>
+          <div class="watch-body">
+            <!-- Title & Scrollable YouTube Action Pills -->
+            <div class="yt-meta-section">
+              <div style="min-width: 0;">
+                <h1 style="margin: 0; font-size: 1.2rem; line-height: 1.3;">${escapeHtml(lecture.title)}</h1>
+                <div class="text-xs text-subtle mt-1">
+                  <a href="subject.html?id=${encodeURIComponent(currentSubject.id)}">${escapeHtml(currentSubject.title)}</a>
+                  · ${escapeHtml(currentModule.title)}
                 </div>
-              ` : ''}
-            </div>
-          </div>
+              </div>
 
-          <div id="watchDetailsPanel" class="card mt-3 watch-panel-hidden-mobile">
-            <h2 style="margin: 0 0 0.5rem; font-size: 1rem;">About this lecture</h2>
-            <p class="text-sm text-muted" style="margin: 0; white-space: pre-line;">
-              ${escapeHtml(lecture.description || 'No description provided for this lecture.')}
-            </p>
-            <div class="mt-3 pt-3" style="border-top: 1px solid var(--border);">
-              <div id="moduleProgressBox" class="mb-3"></div>
-              <div id="subjectProgressBox"></div>
+              <div class="yt-actions-strip">
+                <button id="toggleWatchBtn" type="button" class="yt-pill"></button>
+                <button id="pillFullscreen" type="button" class="yt-pill">⛶ Fullscreen</button>
+                <button id="theaterBtn" type="button" class="yt-pill desktop-only">◫ Theater</button>
+                ${lecture.notes_url ? `<button id="pillDownloadNotes" type="button" class="yt-pill yt-pill-primary">⬇ Notes PDF</button>` : ''}
+                ${prevLecture ? `<a href="lecture.html?id=${encodeURIComponent(prevLecture.id)}" class="yt-pill">⏮ Prev</a>` : ''}
+                ${nextLecture ? `<a href="lecture.html?id=${encodeURIComponent(nextLecture.id)}" class="yt-pill">Next ⏭</a>` : ''}
+                ${!isHtml5Video ? `<a href="${escapeHtml(externalOpenUrl)}" target="_blank" rel="noopener noreferrer" class="yt-pill">↗ Open Video</a>` : ''}
+              </div>
+            </div>
+
+            <!-- Mobile Tabbed Watch Sheet (Up Next / Notes / Details) -->
+            <div class="mobile-watch-tabs" role="tablist">
+              <button type="button" class="mobile-watch-tab active" data-watch-tab="playlist">Up Next (${moduleLectures.length})</button>
+              <button type="button" class="mobile-watch-tab" data-watch-tab="notes">Notes</button>
+              <button type="button" class="mobile-watch-tab" data-watch-tab="details">Details</button>
+            </div>
+
+            <div id="watchNotesPanel" class="card mt-3 watch-panel-hidden-mobile">
+              <div class="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <h2 style="margin: 0; font-size: 1rem;">Lecture Notes</h2>
+                  <p class="text-xs text-subtle mt-1" style="margin-bottom: 0;">
+                    ${lecture.notes_url ? 'PDF / reference material attached to this lecture.' : 'No notes attached to this lecture.'}
+                  </p>
+                </div>
+                ${lecture.notes_url ? `
+                  <div class="flex gap-2">
+                    <button id="viewNotesBtn" type="button" class="btn btn-outline btn-sm">View Notes</button>
+                    <button id="downloadNotesBtn" type="button" class="btn btn-primary btn-sm">Download</button>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <div id="watchDetailsPanel" class="card mt-3 watch-panel-hidden-mobile">
+              <h2 style="margin: 0 0 0.5rem; font-size: 1rem;">About this lecture</h2>
+              <p class="text-sm text-muted" style="margin: 0; white-space: pre-line;">
+                ${escapeHtml(lecture.description || 'No description provided for this lecture.')}
+              </p>
+              <div class="mt-3 pt-3" style="border-top: 1px solid var(--border);">
+                <div id="moduleProgressBox" class="mb-3"></div>
+                <div id="subjectProgressBox"></div>
+              </div>
             </div>
           </div>
         </div>
 
-        <aside id="watchPlaylistPanel" class="flex flex-col gap-3">
+        <aside id="watchPlaylistPanel" class="watch-body flex flex-col gap-3">
           <div class="card">
             <div class="flex items-center justify-between mb-2">
               <h2 style="margin: 0; font-size: 0.98rem;">${escapeHtml(currentModule.title)}</h2>

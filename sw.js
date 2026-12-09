@@ -1,6 +1,6 @@
 // Lightweight Service Worker enabling Android WebAPK / PWA installation
 // while keeping all Supabase auth/database requests live over the network.
-const CACHE_NAME = 'studyhub-shell-v5';
+const CACHE_NAME = 'studyhub-shell-v6';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -10,6 +10,7 @@ const SHELL_ASSETS = [
   '/announcements.html',
   '/admin.html',
   '/css/styles.css',
+  '/css/mobile.css',
   '/image.png',
   '/manifest.webmanifest'
 ];

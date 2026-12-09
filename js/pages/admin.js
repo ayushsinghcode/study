@@ -218,11 +218,11 @@ function renderContentTab() {
 
           <div class="flex flex-col gap-2">
             ${state.subjects.length === 0 ? '<p class="text-sm text-subtle">No subjects yet.</p>' : state.subjects.map((s, idx) => `
-              <div class="flex items-center justify-between gap-2" style="padding: 0.55rem; border: 1px solid var(--border); border-radius: var(--radius-sm);">
+              <div class="flex items-center justify-between gap-2 admin-row-item" style="padding: 0.55rem; border: 1px solid var(--border); border-radius: var(--radius-sm);">
                 <div style="min-width: 0;">
                   <div class="font-medium truncate">${s.order}. ${escapeHtml(s.title)}</div>
                 </div>
-                <div class="flex items-center gap-1">
+                <div class="flex items-center gap-1 admin-row-actions">
                   <button type="button" class="btn btn-ghost btn-sm" data-reorder-sub="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}>↑</button>
                   <button type="button" class="btn btn-ghost btn-sm" data-reorder-sub="${idx}" data-dir="1" ${idx === state.subjects.length - 1 ? 'disabled' : ''}>↓</button>
                   <button type="button" class="btn btn-outline btn-sm" data-edit-sub="${s.id}">Edit</button>
@@ -269,12 +269,12 @@ function renderContentTab() {
               const siblings = state.modules.filter((x) => x.subject_id === m.subject_id);
               const sibIdx = siblings.findIndex((x) => x.id === m.id);
               return `
-                <div class="flex items-center justify-between gap-2" style="padding: 0.55rem; border: 1px solid var(--border); border-radius: var(--radius-sm);">
+                <div class="flex items-center justify-between gap-2 admin-row-item" style="padding: 0.55rem; border: 1px solid var(--border); border-radius: var(--radius-sm);">
                   <div style="min-width: 0;">
                     <div class="font-medium truncate">${m.order}. ${escapeHtml(m.title)}</div>
                     <div class="text-xs text-subtle truncate">${escapeHtml(subMap.get(m.subject_id)?.title || '')}</div>
                   </div>
-                  <div class="flex items-center gap-1">
+                  <div class="flex items-center gap-1 admin-row-actions">
                     <button type="button" class="btn btn-ghost btn-sm" data-reorder-mod="${m.id}" data-dir="-1" ${sibIdx === 0 ? 'disabled' : ''}>↑</button>
                     <button type="button" class="btn btn-ghost btn-sm" data-reorder-mod="${m.id}" data-dir="1" ${sibIdx === siblings.length - 1 ? 'disabled' : ''}>↓</button>
                     <button type="button" class="btn btn-outline btn-sm" data-edit-mod="${m.id}">Edit</button>
