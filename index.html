@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — StudyHub</title>
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="image.png" />
+  <link rel="apple-touch-icon" href="image.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/config.js"></script>
+</head>
+<body>
+  <main class="auth-page">
+    <div class="card auth-card">
+      <div class="flex items-center justify-between mb-4">
+        <div class="brand">
+          <img src="image.png" alt="StudyHub" class="brand-mark" />
+          <span id="brandName">StudyHub</span>
+        </div>
+        <button id="authThemeBtn" class="btn btn-ghost btn-icon" type="button" aria-label="Toggle theme">
+          <span data-theme-icon>🌙</span>
+        </button>
+      </div>
+
+      <div id="configWarning" class="banner banner-warning mb-4 hidden">
+        <div class="text-sm">
+          <strong>Setup needed:</strong> Update <code>js/config.js</code> with your Supabase URL and Anon Key.
+        </div>
+      </div>
+
+      <div id="pendingBox" class="hidden">
+        <h1 class="font-bold" style="font-size: 1.25rem; margin: 0 0 0.5rem;">Approval Pending</h1>
+        <p class="text-muted text-sm" style="margin: 0 0 1rem;">
+          Your account is created, or access has not been approved yet. Ask your group admin to approve your email.
+        </p>
+        <div class="flex gap-2">
+          <button id="refreshStatusBtn" class="btn btn-primary" type="button">Check Status</button>
+          <button id="pendingSignOutBtn" class="btn btn-outline" type="button">Sign out</button>
+        </div>
+      </div>
+
+      <div id="authForms">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-auth-tab="signin" type="button">Sign In</button>
+          <button class="tab-btn" data-auth-tab="signup" type="button">Request Access</button>
+        </div>
+
+        <div id="authError" class="banner banner-error mb-4 hidden text-sm"></div>
+        <div id="authSuccess" class="banner banner-info mb-4 hidden text-sm"></div>
+
+        <form id="signinForm">
+          <div class="form-group">
+            <label class="form-label" for="signinEmail">Email</label>
+            <input id="signinEmail" class="input" type="email" required autocomplete="email" placeholder="you@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="signinPassword">Password</label>
+            <div class="password-wrap">
+              <input id="signinPassword" class="input" type="password" required autocomplete="current-password" placeholder="••••••••" />
+              <button type="button" class="password-eye-btn" data-toggle-password="signinPassword" aria-label="Show password" title="Show password">👁</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="signinCaptchaInput">Security Check</label>
+            <div class="captcha-box">
+              <span id="signinCaptchaQ" class="captcha-question"></span>
+              <input id="signinCaptchaInput" class="input" type="number" inputmode="numeric" required placeholder="Answer" />
+              <button id="signinCaptchaRefresh" type="button" class="btn btn-ghost btn-icon" title="New question" aria-label="Refresh math challenge">↻</button>
+            </div>
+          </div>
+          <button id="signinSubmit" class="btn btn-primary" style="width: 100%;" type="submit">Sign In</button>
+        </form>
+
+        <form id="signupForm" class="hidden">
+          <div class="form-group">
+            <label class="form-label" for="signupName">Full Name</label>
+            <input id="signupName" class="input" type="text" required placeholder="Alex Morgan" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="signupEmail">Email</label>
+            <input id="signupEmail" class="input" type="email" required autocomplete="email" placeholder="you@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="signupPassword">Password</label>
+            <div class="password-wrap">
+              <input id="signupPassword" class="input" type="password" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters" />
+              <button type="button" class="password-eye-btn" data-toggle-password="signupPassword" aria-label="Show password" title="Show password">👁</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="signupCaptchaInput">Security Check</label>
+            <div class="captcha-box">
+              <span id="signupCaptchaQ" class="captcha-question"></span>
+              <input id="signupCaptchaInput" class="input" type="number" inputmode="numeric" required placeholder="Answer" />
+              <button id="signupCaptchaRefresh" type="button" class="btn btn-ghost btn-icon" title="New question" aria-label="Refresh math challenge">↻</button>
+            </div>
+          </div>
+          <button id="signupSubmit" class="btn btn-primary" style="width: 100%;" type="submit">Request Access</button>
+          <p class="text-xs text-subtle mt-3" style="margin-bottom: 0;">
+            Private group: your account remains pending until the admin approves you.
+          </p>
+        </form>
+      </div>
+
+      <div id="loginInstallRow" class="mt-4 hidden" style="padding-top: 0.85rem; border-top: 1px solid var(--border);">
+        <button id="loginInstallBtn" type="button" class="btn btn-outline btn-sm" style="width: 100%;">
+          📲 Download Phone App
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="js/pages/login.js"></script>
+</body>
+</html>
