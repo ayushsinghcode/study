@@ -1,31 +1,5 @@
 import { supabase, isConfigured } from './supabase-client.js';
 
-const DEVICE_TOKEN_KEY = 'studyhub_device_token';
-let heartbeatStarted = false;
-
-export function getDeviceToken() {
-  return sessionStorage.getItem(DEVICE_TOKEN_KEY) || '';
-}
-
-export function createNewDeviceToken() {
-  const token = (crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`);
-  sessionStorage.setItem(DEVICE_TOKEN_KEY, token);
-  return token;
-}
-
-export async function claimSingleDeviceSession(token) {
-  try {
-    const { data, error } = await supabase.rpc('claim_active_session', { p_token: token });
-    if (error) {
-      // If SQL Section 13 hasn't been executed yet, allow login without crashing
-      return { allowed: true };
-    }
-    return data || { allowed: true };
-  } catch {
-    return { allowed: true };
-  }
-}
-
 export async function getSessionAndProfile() {
   if (!isConfigured() || !supabase) {
     return { configured: false, session: null, profile: null };
@@ -38,81 +12,19 @@ export async function getSessionAndProfile() {
 
   const { data: profile, error: profileErr } = await supabase
     .from('profiles')
-    .select('id, name, email, role, active_session_token, created_at')
+    .select('id, name, email, role, created_at')
     .eq('id', session.user.id)
     .maybeSingle();
 
   if (profileErr) {
-    // Fallback if active_session_token column has not been added yet
-    const { data: fallbackProfile, error: fbErr } = await supabase
-      .from('profiles')
-      .select('id, name, email, role, created_at')
-      .eq('id', session.user.id)
-      .maybeSingle();
-    if (fbErr) throw new Error(fbErr.message);
-    return { configured: true, session, profile: fallbackProfile };
+    throw new Error(profileErr.message);
   }
 
   return { configured: true, session, profile };
 }
 
-function startHeartbeat(token, userId, hasTokenCol) {
-  if (heartbeatStarted) return;
-  heartbeatStarted = true;
-
-  const forceLogout = async () => {
-    sessionStorage.removeItem(DEVICE_TOKEN_KEY);
-    try {
-      await supabase.auth.signOut({ scope: 'local' });
-    } catch {
-      // Ignore signOut error
-    }
-    window.location.href = 'index.html?error=device_limit';
-  };
-
-  const verifyActiveDevice = async () => {
-    try {
-      if (hasTokenCol && token) {
-        const { data: ok, error } = await supabase.rpc('touch_active_session', { p_token: token });
-        if (!error && ok === false) {
-          await forceLogout();
-          return;
-        }
-      }
-      const { error: userErr } = await supabase.auth.getUser();
-      if (userErr && /session|jwt|invalid|not found|sub claim/i.test(userErr.message || '')) {
-        await forceLogout();
-      }
-    } catch {
-      // Ignore transient network errors
-    }
-  };
-
-  setInterval(verifyActiveDevice, 5000);
-  window.addEventListener('focus', verifyActiveDevice);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') verifyActiveDevice();
-  });
-
-  if (hasTokenCol && userId && token && supabase.channel) {
-    supabase
-      .channel(`session_guard_${userId}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${userId}` },
-        (payload) => {
-          const nextToken = payload?.new?.active_session_token;
-          if (nextToken && nextToken !== token) {
-            forceLogout();
-          }
-        }
-      )
-      .subscribe();
-  }
-}
-
 /**
- * Protects authenticated pages. Enforces approved role and single-device session.
+ * Protects authenticated pages. Multiple devices may sign in with the same account.
  */
 export async function requireAuth({ adminOnly = false } = {}) {
   try {
@@ -138,24 +50,6 @@ export async function requireAuth({ adminOnly = false } = {}) {
       return null;
     }
 
-    // Single-device enforcement
-    const localToken = getDeviceToken();
-    const hasTokenCol = 'active_session_token' in profile;
-    if (hasTokenCol) {
-      if (!localToken || (profile.active_session_token && profile.active_session_token !== localToken)) {
-        sessionStorage.removeItem(DEVICE_TOKEN_KEY);
-        await supabase.auth.signOut({ scope: 'local' });
-        window.location.href = 'index.html?error=device_limit';
-        return null;
-      }
-      try {
-        await supabase.rpc('touch_active_session', { p_token: localToken });
-      } catch {
-        // Ignore if RPC not installed
-      }
-    }
-    startHeartbeat(localToken, profile.id, hasTokenCol);
-
     return { session, profile };
   } catch (err) {
     const shell = document.getElementById('appShell');
@@ -179,15 +73,8 @@ export async function requireAuth({ adminOnly = false } = {}) {
 }
 
 export async function signOut() {
-  const token = getDeviceToken();
   if (supabase) {
-    try {
-      await supabase.rpc('release_active_session', { p_token: token || null });
-    } catch {
-      // Ignore if RPC not installed
-    }
     await supabase.auth.signOut({ scope: 'local' });
   }
-  sessionStorage.removeItem(DEVICE_TOKEN_KEY);
   window.location.href = 'index.html';
 }

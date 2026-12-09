@@ -1,5 +1,5 @@
 import { supabase, isConfigured } from '../supabase-client.js';
-import { getSessionAndProfile, signOut, createNewDeviceToken, claimSingleDeviceSession } from '../auth.js';
+import { getSessionAndProfile, signOut } from '../auth.js';
 import { initTheme, toggleTheme, bindPasswordEyeToggles } from '../ui.js';
 import { initPwa, triggerAppInstall, isStandaloneApp, getApkUrl } from '../pwa.js';
 
@@ -164,11 +164,6 @@ async function checkInitialState() {
     return;
   }
 
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('error') === 'device_limit') {
-    showError('You were signed out because your account was logged in on another device.');
-  }
-
   try {
     const { session, profile } = await getSessionAndProfile();
     if (session && (!profile || profile.role === 'pending')) {
@@ -230,14 +225,6 @@ signinForm?.addEventListener('submit', async (e) => {
       pendingBox.classList.remove('hidden');
       return;
     }
-
-    const deviceToken = createNewDeviceToken();
-    try {
-      await supabase.auth.signOut({ scope: 'others' });
-    } catch {
-      // Ignore if server scope logout is unavailable
-    }
-    await claimSingleDeviceSession(deviceToken);
 
     window.location.href = 'dashboard.html';
   } catch (err) {

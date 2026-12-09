@@ -21,8 +21,6 @@ create table public.profiles (
   name text not null default '',
   email text not null default '',
   role text not null default 'pending' check (role in ('admin', 'student', 'pending')),
-  active_session_token text,
-  session_seen_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -370,73 +368,7 @@ grant execute on function public.check_login_rate_limit() to anon, authenticated
 grant execute on function public.record_login_failure(text) to anon, authenticated;
 grant execute on function public.clear_login_failures() to authenticated;
 
--- 13. Single-Device Active Session Enforcement (new login logs out previous device)
-create or replace function public.claim_active_session(p_token text)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  if auth.uid() is null or nullif(trim(p_token), '') is null then
-    return jsonb_build_object('allowed', false, 'reason', 'not_authenticated');
-  end if;
-
-  update public.profiles
-  set active_session_token = p_token,
-      session_seen_at = now()
-  where id = auth.uid();
-
-  return jsonb_build_object('allowed', true);
-end;
-$$;
-
-create or replace function public.touch_active_session(p_token text)
-returns boolean
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  updated_count integer;
-begin
-  if auth.uid() is null or nullif(trim(p_token), '') is null then
-    return false;
-  end if;
-
-  update public.profiles
-  set session_seen_at = now()
-  where id = auth.uid()
-    and active_session_token = p_token;
-
-  get diagnostics updated_count = row_count;
-  return updated_count > 0;
-end;
-$$;
-
-create or replace function public.release_active_session(p_token text default null)
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  if auth.uid() is null then
-    return;
-  end if;
-
-  update public.profiles
-  set active_session_token = null,
-      session_seen_at = null
-  where id = auth.uid()
-    and (p_token is null or active_session_token = p_token);
-end;
-$$;
-
-grant execute on function public.claim_active_session(text) to authenticated;
-grant execute on function public.touch_active_session(text) to authenticated;
-grant execute on function public.release_active_session(text) to authenticated;
-
+-- 13. Private Videos Bucket (for uploaded MP4/WebM lectures)
 insert into storage.buckets (id, name, public)
 values ('videos', 'videos', false)
 on conflict (id) do nothing;
