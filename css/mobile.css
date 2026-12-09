@@ -109,8 +109,17 @@
   }
 
   .yt-time-text {
-    font-size: 0.7rem;
-    margin-left: 0.18rem;
+    font-size: 0.68rem;
+    margin-left: 0.15rem;
+  }
+
+  .yt-vol-slider {
+    display: none;
+  }
+
+  .yt-settings-menu {
+    max-height: 185px;
+    width: 225px;
   }
 
   .banner {

@@ -1,25 +1,32 @@
 /**
- * Validates a Google Drive file URL and converts it into a clean embed preview URL.
+ * Extracts a Google Drive file ID from a sharing URL or raw file ID string
+ * and returns embed, direct-stream, and view URLs.
  */
 export function parseDriveUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') {
-    return { valid: false, error: 'Google Drive link is required.' };
+    return { valid: false, error: 'Google Drive link or file ID is required.' };
   }
 
   const trimmed = rawUrl.trim();
+
+  // Support pasting a raw Google Drive File ID directly (e.g. 1AbC_xYz...)
+  if (/^[a-zA-Z0-9_-]{15,}$/.test(trimmed) && !trimmed.includes('.')) {
+    return buildDriveResult(trimmed);
+  }
+
   let parsed;
   try {
     parsed = new URL(trimmed);
   } catch {
-    return { valid: false, error: 'Please enter a valid URL starting with https://.' };
+    return { valid: false, error: 'Enter a Google Drive link (https://drive.google.com/...) or file ID.' };
   }
 
-  if (parsed.hostname !== 'drive.google.com') {
-    return { valid: false, error: 'URL must be a drive.google.com link.' };
+  if (parsed.hostname !== 'drive.google.com' && parsed.hostname !== 'drive.usercontent.google.com') {
+    return { valid: false, error: 'URL must be a drive.google.com link or raw file ID.' };
   }
 
   if (parsed.pathname.includes('/folders/')) {
-    return { valid: false, error: 'Folder links cannot be embedded. Paste a single video file link.' };
+    return { valid: false, error: 'Folder links cannot be played. Paste a single video file link or ID.' };
   }
 
   const pathMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
@@ -29,10 +36,14 @@ export function parseDriveUrl(rawUrl) {
   if (!fileId) {
     return {
       valid: false,
-      error: 'Could not find a Google Drive file ID. Use a share link like https://drive.google.com/file/d/FILE_ID/view.'
+      error: 'Could not find a Google Drive file ID. Use https://drive.google.com/file/d/FILE_ID/view or the file ID.'
     };
   }
 
+  return buildDriveResult(fileId);
+}
+
+function buildDriveResult(fileId) {
   return {
     valid: true,
     kind: 'drive',
@@ -45,11 +56,11 @@ export function parseDriveUrl(rawUrl) {
 }
 
 /**
- * Parses Google Drive, YouTube, direct MP4/WebM URLs, or uploaded storage-video:// paths.
+ * Parses Google Drive (URL or raw file ID), YouTube, direct MP4/WebM URLs, or storage-video:// paths.
  */
 export function parseVideoUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') {
-    return { valid: false, error: 'Video link or uploaded video file is required.' };
+    return { valid: false, error: 'Video link, Drive file ID, or uploaded video file is required.' };
   }
 
   const trimmed = rawUrl.trim();
@@ -57,21 +68,23 @@ export function parseVideoUrl(rawUrl) {
     return { valid: true, kind: 'storage-video', embedUrl: trimmed };
   }
 
+  if (/^[a-zA-Z0-9_-]{15,}$/.test(trimmed) && !trimmed.includes('.')) {
+    return buildDriveResult(trimmed);
+  }
+
   let parsed;
   try {
     parsed = new URL(trimmed);
   } catch {
-    return { valid: false, error: 'Please enter a valid video URL starting with https://.' };
+    return { valid: false, error: 'Please enter a valid video URL or Google Drive file ID.' };
   }
 
   const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
 
-  // Google Drive
-  if (host === 'drive.google.com') {
+  if (host === 'drive.google.com' || host === 'drive.usercontent.google.com') {
     return parseDriveUrl(trimmed);
   }
 
-  // YouTube (watch, youtu.be, shorts, embed)
   if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be' || host === 'youtube-nocookie.com') {
     let ytId = null;
     if (host === 'youtu.be') {
@@ -95,13 +108,12 @@ export function parseVideoUrl(rawUrl) {
     };
   }
 
-  // Direct MP4 / WebM / M4V / OGG / MOV video URL
   if (/\.(mp4|webm|m4v|ogg|mov)(\?.*)?$/i.test(parsed.pathname + parsed.search)) {
     return { valid: true, kind: 'video', embedUrl: trimmed };
   }
 
   return {
     valid: false,
-    error: 'Paste a Google Drive link, YouTube link, or direct .mp4/.webm video URL.'
+    error: 'Paste a Google Drive link/file ID, YouTube link, or direct .mp4/.webm URL.'
   };
 }

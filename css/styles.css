@@ -967,54 +967,190 @@ button, input, select, textarea {
   color: rgba(255, 255, 255, 0.94);
 }
 
-.yt-speed-menu {
+.yt-vol-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.yt-vol-slider {
+  width: 64px;
+  accent-color: #fff;
+  height: 4px;
+  cursor: pointer;
+}
+
+.yt-speed-pill {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.18rem 0.52rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.yt-hover-time {
+  position: absolute;
+  bottom: 22px;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.92);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 6;
+}
+
+.yt-settings-menu {
   position: absolute;
   right: 0.4rem;
   bottom: 3rem;
-  background: rgba(15, 15, 15, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 10px;
-  padding: 0.35rem;
+  background: rgba(15, 15, 22, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 0.65rem;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  min-width: 118px;
-  max-height: 175px;
+  gap: 0.55rem;
+  width: 245px;
+  max-width: calc(100% - 0.8rem);
+  max-height: 215px;
   overflow-y: auto;
-  z-index: 6;
-  backdrop-filter: blur(10px);
+  z-index: 8;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+.yt-settings-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.yt-speed-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
 }
 
 .yt-speed-opt {
-  border: none;
-  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
   color: #fff;
-  text-align: left;
-  padding: 0.38rem 0.65rem;
+  text-align: center;
+  padding: 0.28rem 0.2rem;
   border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: 0.74rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .yt-speed-opt.active,
 .yt-speed-opt:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .yt-speed-opt.active {
-  color: #ff4d6d;
-  font-weight: 700;
+  background: #ff0033;
+  border-color: #ff0033;
+  color: #fff;
 }
 
-.yt-seek-toast {
+.yt-custom-row {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+
+.yt-custom-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.28rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.76rem;
+}
+
+.yt-custom-row button {
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 6px;
+  padding: 0.28rem 0.55rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yt-mini-link {
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  border-radius: 4px;
+  padding: 0.2rem 0.42rem;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.yt-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: yt-spin 0.75s linear infinite;
+  z-index: 5;
+  pointer-events: none;
+}
+
+@keyframes yt-spin {
+  to { transform: rotate(360deg); }
+}
+
+.yt-error-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(6, 9, 19, 0.9);
+  color: #fff;
+}
+
+.yt-error-card {
+  max-width: 420px;
+  width: 100%;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.yt-seek-toast,
+.yt-center-toast {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
   z-index: 5;
   padding: 0.48rem 0.9rem;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.78);
+  background: rgba(0, 0, 0, 0.8);
   color: #fff;
   font-size: 0.82rem;
   font-weight: 700;
@@ -1025,7 +1161,9 @@ button, input, select, textarea {
 
 .yt-seek-toast.left { left: 12%; }
 .yt-seek-toast.right { right: 12%; }
-.yt-seek-toast.show { opacity: 1; }
+.yt-center-toast { left: 50%; transform: translate(-50%, -50%); }
+.yt-seek-toast.show,
+.yt-center-toast.show { opacity: 1; }
 
 .player-shell:fullscreen,
 .player-shell:-webkit-full-screen {

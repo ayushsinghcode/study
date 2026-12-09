@@ -1,13 +1,33 @@
 import { requireAuth } from '../auth.js';
 import { fetchStudyData, computeSubjectProgress } from '../data.js';
 import { renderShell, escapeHtml, formatDate, getUnreadCount } from '../ui.js';
+import { getAllStoredVideoProgress, formatTime } from '../video-player.js';
 
-function pickContinueLecture(subjects, modules, lectures, progressRows, watchedSet) {
+function pickContinueLecture(userId, subjects, modules, lectures, progressRows, watchedSet) {
   if (!lectures.length) return null;
 
   const lectureMap = new Map(lectures.map((l) => [l.id, l]));
   const moduleMap = new Map(modules.map((m) => [m.id, m]));
   const subjectMap = new Map(subjects.map((s) => [s.id, s]));
+
+  // Check localStorage for the most recently paused in-progress video
+  const localProgress = getAllStoredVideoProgress(userId);
+  const inProgressEntries = Object.entries(localProgress)
+    .filter(([id, item]) => lectureMap.has(id) && item?.currentTime > 4 && !item?.completed && !watchedSet.has(id))
+    .sort((a, b) => new Date(b[1].updatedAt || 0).getTime() - new Date(a[1].updatedAt || 0).getTime());
+
+  if (inProgressEntries.length > 0) {
+    const [lecId, item] = inProgressEntries[0];
+    const lec = lectureMap.get(lecId);
+    const mod = moduleMap.get(lec.module_id);
+    const sub = mod ? subjectMap.get(mod.subject_id) : null;
+    return {
+      lecture: lec,
+      module: mod,
+      subject: sub,
+      reason: `Resume at ${formatTime(item.currentTime)}`
+    };
+  }
 
   // Find the first unwatched lecture in curriculum order
   for (const subject of subjects) {
@@ -59,11 +79,13 @@ async function init() {
 
     const content = document.getElementById('pageContent');
     const latestAnnouncement = announcements[0] || null;
-    const continueItem = pickContinueLecture(subjects, modules, lectures, progressRows, watchedSet);
+    const continueItem = pickContinueLecture(profile.id, subjects, modules, lectures, progressRows, watchedSet);
 
     const totalLectures = lectures.length;
     const totalWatched = lectures.filter((l) => watchedSet.has(l.id)).length;
     const overallPct = totalLectures ? Math.round((totalWatched / totalLectures) * 100) : 0;
+    const testProg = getAllStoredVideoProgress(profile.id)['test-video-387491'];
+    const testResumeText = testProg?.currentTime > 2 ? ` · Resume at ${formatTime(testProg.currentTime)}` : '';
 
     content.innerHTML = `
       <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
@@ -109,6 +131,19 @@ async function init() {
           </div>
         </section>
       ` : ''}
+
+      <section class="card mb-4" style="border-left: 4px solid var(--primary-2);">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+          <div style="min-width: 0;">
+            <div class="badge badge-primary mb-2">Player Test</div>
+            <h2 style="margin: 0; font-size: 1.1rem;">Test Video</h2>
+            <div class="text-sm text-subtle mt-1">
+              387491_medium.mp4${escapeHtml(testResumeText)}
+            </div>
+          </div>
+          <a href="lecture.html?test=1" class="btn btn-primary">▶ Watch Test Video</a>
+        </div>
+      </section>
 
       <section>
         <div class="flex items-center justify-between mb-2">

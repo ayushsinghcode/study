@@ -162,8 +162,8 @@ function renderContentTab() {
                 <input id="lecTitle" class="input" type="text" required placeholder="e.g. Binary Search Trees" />
               </div>
               <div class="form-group">
-                <label class="form-label" for="lecDrive">Video Link (Drive, YouTube, or .mp4)</label>
-                <input id="lecDrive" class="input" type="text" placeholder="https://drive.google.com/... or YouTube / .mp4" />
+                <label class="form-label" for="lecDrive">Video Link or Drive File ID</label>
+                <input id="lecDrive" class="input" type="text" placeholder="Google Drive URL, File ID, YouTube, or .mp4" />
                 <div id="drivePreviewHint" class="text-xs text-subtle"></div>
               </div>
             </div>
@@ -883,7 +883,7 @@ function bindAdminEvents() {
             <input id="editLecTitle" class="input" required value="${escapeHtml(lec.title)}" />
           </div>
           <div class="form-group">
-            <label class="form-label">Video Link (Drive, YouTube, or .mp4)</label>
+            <label class="form-label">Video Link or Drive File ID</label>
             <input id="editLecDrive" class="input" type="text" value="${escapeHtml(lec.drive_url)}" />
             <div id="editDriveHint" class="text-xs text-subtle"></div>
           </div>
