@@ -38,7 +38,9 @@ export function parseDriveUrl(rawUrl) {
     kind: 'drive',
     fileId,
     viewUrl: `https://drive.google.com/file/d/${fileId}/view`,
-    embedUrl: `https://drive.google.com/file/d/${fileId}/preview`
+    embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+    streamUrl: `https://drive.usercontent.google.com/download?id=${fileId}&export=download&confirm=t`,
+    fallbackStreamUrl: `https://drive.google.com/uc?export=download&id=${fileId}`
   };
 }
 

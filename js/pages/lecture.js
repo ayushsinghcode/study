@@ -71,8 +71,9 @@ async function init() {
 
     const moduleLectures = lectures.filter((l) => l.module_id === currentModule.id);
     const parsedVideo = parseVideoUrl(lecture.drive_url);
-    const isHtml5Video = parsedVideo.valid && (parsedVideo.kind === 'video' || parsedVideo.kind === 'storage-video');
-    const resolvedVideoSrc = isHtml5Video
+    const isDriveVideo = parsedVideo.valid && parsedVideo.kind === 'drive';
+    const isHtml5Video = parsedVideo.valid && (isDriveVideo || parsedVideo.kind === 'video' || parsedVideo.kind === 'storage-video');
+    const resolvedVideoSrc = (parsedVideo.valid && parsedVideo.kind === 'storage-video')
       ? await resolveVideoUrl(lecture.drive_url)
       : (parsedVideo.valid ? parsedVideo.embedUrl : lecture.drive_url);
     const externalOpenUrl = parsedVideo.viewUrl || lecture.drive_url;
@@ -147,9 +148,16 @@ async function init() {
       fs: '<svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>'
     };
 
+    const videoSourcesHtml = isDriveVideo
+      ? `<source src="${escapeHtml(parsedVideo.streamUrl)}" type="video/mp4" />
+         <source id="lastVideoSource" src="${escapeHtml(parsedVideo.fallbackStreamUrl)}" />`
+      : `<source id="lastVideoSource" src="${escapeHtml(resolvedVideoSrc)}" />`;
+
     const playerHtml = isHtml5Video ? `
       <div class="video-frame">
-        <video id="lectureVideo" playsinline preload="metadata" src="${escapeHtml(resolvedVideoSrc)}"></video>
+        <video id="lectureVideo" playsinline preload="metadata">
+          ${videoSourcesHtml}
+        </video>
         <div id="ytTapSurface" class="yt-tap-surface"></div>
         <div id="seekLeftToast" class="yt-seek-toast left">↺ 10s</div>
         <div id="seekRightToast" class="yt-seek-toast right">10s ↻</div>
@@ -230,7 +238,8 @@ async function init() {
                 ${lecture.notes_url ? `<button id="pillDownloadNotes" type="button" class="yt-pill yt-pill-primary">⬇ Notes PDF</button>` : ''}
                 ${prevLecture ? `<a href="lecture.html?id=${encodeURIComponent(prevLecture.id)}" class="yt-pill">⏮ Prev</a>` : ''}
                 ${nextLecture ? `<a href="lecture.html?id=${encodeURIComponent(nextLecture.id)}" class="yt-pill">Next ⏭</a>` : ''}
-                ${!isHtml5Video ? `<a href="${escapeHtml(externalOpenUrl)}" target="_blank" rel="noopener noreferrer" class="yt-pill">↗ Open Video</a>` : ''}
+                ${isDriveVideo ? `<button id="switchDriveEmbedBtn" type="button" class="yt-pill">⚙ Drive Player</button>` : ''}
+                ${!isHtml5Video || isDriveVideo ? `<a href="${escapeHtml(externalOpenUrl)}" target="_blank" rel="noopener noreferrer" class="yt-pill">↗ Open Video</a>` : ''}
               </div>
             </div>
 
@@ -334,6 +343,7 @@ async function init() {
     // Custom YouTube-style auto-hiding HTML5 video controls (when MP4/uploaded video is used)
     if (isHtml5Video) {
       const video = document.getElementById('lectureVideo');
+      const lastSource = document.getElementById('lastVideoSource');
       const overlay = document.getElementById('ytOverlay');
       const tapSurface = document.getElementById('ytTapSurface');
       const playBtn = document.getElementById('ytPlayBtn');
@@ -346,6 +356,35 @@ async function init() {
 
       let hideTimer = null;
       let lastTapTime = 0;
+      let lastPointerType = 'touch';
+      let switchedToEmbed = false;
+
+      function switchToDriveIframe(autoTriggered = false) {
+        if (switchedToEmbed || !isDriveVideo) return;
+        switchedToEmbed = true;
+        const shell = document.getElementById('playerShell');
+        if (!shell) return;
+        shell.innerHTML = `
+          <div class="video-frame">
+            <iframe
+              id="lectureIframe"
+              src="${escapeHtml(parsedVideo.embedUrl)}"
+              title="${escapeHtml(lecture.title)}"
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+        `;
+        if (autoTriggered) {
+          toast('Drive blocked direct stream for this file; switched to Drive embed.', 'info');
+        }
+      }
+
+      if (isDriveVideo) {
+        lastSource?.addEventListener('error', () => switchToDriveIframe(true));
+        video.addEventListener('error', () => switchToDriveIframe(true));
+        document.getElementById('switchDriveEmbedBtn')?.addEventListener('click', () => switchToDriveIframe(false));
+      }
 
       function showOverlay(autoHide = true) {
         overlay.classList.add('visible');
@@ -397,7 +436,16 @@ async function init() {
         timeText.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
       }
 
-      // Single tap anywhere on screen toggles controls; double tap left/right seeks -10s/+10s
+      // Track touch vs mouse so phone taps toggle controls while laptop clicks play/pause
+      const playerShellEl = document.getElementById('playerShell');
+      playerShellEl?.addEventListener('pointerdown', (e) => {
+        lastPointerType = e.pointerType || 'mouse';
+      });
+      playerShellEl?.addEventListener('mousemove', () => {
+        if (lastPointerType === 'mouse') showOverlay(true);
+      });
+
+      // Single tap anywhere on touch toggles controls; double tap left/right seeks -10s/+10s
       let singleTapTimer = null;
       function handleVideoScreenTap(e) {
         if (e.target.closest('button, input, a, .yt-speed-menu')) return;
@@ -408,24 +456,54 @@ async function init() {
         if (now - lastTapTime < 260) {
           clearTimeout(singleTapTimer);
           lastTapTime = 0;
-          if (relX < 0.45) {
-            video.currentTime = Math.max(0, video.currentTime - 10);
-            flashSeek(leftToast);
+          if (lastPointerType === 'mouse') {
+            toggleFullscreen();
           } else {
-            video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10);
-            flashSeek(rightToast);
+            if (relX < 0.45) {
+              video.currentTime = Math.max(0, video.currentTime - 10);
+              flashSeek(leftToast);
+            } else {
+              video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10);
+              flashSeek(rightToast);
+            }
+            updateScrubberVisuals();
           }
-          updateScrubberVisuals();
           return;
         }
         lastTapTime = now;
         singleTapTimer = setTimeout(() => {
-          toggleOverlay();
+          if (lastPointerType === 'mouse') {
+            togglePlay();
+          } else {
+            toggleOverlay();
+          }
         }, 220);
       }
 
       tapSurface.addEventListener('click', handleVideoScreenTap);
       overlay.addEventListener('click', handleVideoScreenTap);
+
+      // Laptop keyboard shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (switchedToEmbed || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+        const k = e.key.toLowerCase();
+        if (k === ' ' || k === 'k') {
+          e.preventDefault();
+          togglePlay();
+        } else if (k === 'arrowleft' || k === 'j') {
+          video.currentTime = Math.max(0, video.currentTime - 10);
+          flashSeek(leftToast);
+          showOverlay(true);
+        } else if (k === 'arrowright' || k === 'l') {
+          video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10);
+          flashSeek(rightToast);
+          showOverlay(true);
+        } else if (k === 'm') {
+          muteBtn.click();
+        } else if (k === 'f') {
+          toggleFullscreen();
+        }
+      });
 
       playBtn.addEventListener('click', (e) => {
         e.stopPropagation();
